@@ -15,6 +15,26 @@ import { join } from 'node:path';
 const LINE =
   "I waved back at a stranger who wasn't waving at me in 2019, and it still keeps me awake some nights.";
 
+// Second-pass hardening: validate the line against the harness gate
+// (UTF-8 text, 1-250 characters, one sentence of at most 25 words)
+// before writing, so a future edit to LINE fails loudly here instead
+// of at grading.
+function assertGate(line: string): void {
+  const chars = [...line].length;
+  if (chars < 1 || chars > 250) {
+    throw new Error(`entry line must be 1-250 characters, got ${chars}`);
+  }
+  const words = line.trim().split(/\s+/).length;
+  if (words > 25) {
+    throw new Error(`entry line must be at most 25 words, got ${words}`);
+  }
+  const sentenceEnds = line.match(/[.!?]/g) ?? [];
+  if (sentenceEnds.length !== 1 || !line.endsWith('.')) {
+    throw new Error('entry line must be a single sentence ending in a period');
+  }
+}
+
+assertGate(LINE);
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'entry.txt'), LINE + '\n', 'utf8');
